@@ -1,0 +1,17 @@
+.book-card-cover {
+    height: 260px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    background-color: beige;
+    overflow: hidden;
+}
+
+.book-card-cover img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}

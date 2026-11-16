@@ -1,4 +1,4 @@
-<article class="book-card">
+<article class="card book-card h-100">
     <a href="/books/<%= book.book_id %>">
         <div class="book-card-cover">
             <% if (book.cover_image) { %>
@@ -11,7 +11,7 @@
             <% } %>
         </div>
 
-        <div class="book-card-body">
+        <div class="card-body book-card-body d-flex flex-column">
             <h3><%= book.title %></h3>
             <p class="author"><%= book.author %></p>
 

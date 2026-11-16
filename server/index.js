@@ -20,7 +20,7 @@ const db = new Client({
     user: 'postgres',
     host: 'localhost',
     database: 'bookstore',
-    password: '', // pgAdmin password goes here
+    password: '432', // pgAdmin password goes here
     port: 5432,
 });
 
