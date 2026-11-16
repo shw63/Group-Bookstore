@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title + ' · Bookstore' : 'Bookstore' %></title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="logo" href="/">📚 Bookstore</a>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/books">Browse Books</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <%- body %>
+    </main>
+
+    <footer class="site-footer">
+        <p>Group Bookstore Project</p>
+    </footer>
+</body>
+</html>

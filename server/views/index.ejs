@@ -1,0 +1,14 @@
+<div class="section-heading">
+    <h1>All Books</h1>
+    <span class="muted"><%= books.length %> books</span>
+</div>
+
+<% if (books.length === 0) { %>
+    <p class="muted">No books in the catalog yet.</p>
+<% } else { %>
+    <div class="book-grid">
+        <% books.forEach(book => { %>
+            <%- include('partials/book-card', { book }) %>
+        <% }) %>
+    </div>
+<% } %>

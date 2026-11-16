@@ -1,0 +1,18 @@
+<section class="hero">
+    <h1>Find your next great read</h1>
+    <p>Browse classics and modern favourites across fantasy, science fiction, mystery, philosophy, history and more.</p>
+    <a class="btn" href="/books">Browse the collection</a>
+</section>
+
+<section>
+    <div class="section-heading">
+        <h2>Featured books</h2>
+        <a href="/books">View all →</a>
+    </div>
+
+    <div class="book-grid">
+        <% books.forEach(book => { %>
+            <%- include('partials/book-card', { book }) %>
+        <% }) %>
+    </div>
+</section>

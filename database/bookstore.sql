@@ -72,7 +72,7 @@ VALUES
 
 -- Romance (5)
 ('Pride and Prejudice', 'Jane Austen',
- 5, 'Two people navigate social expectations, misunderstandings, and romance.', '1813-01-28'.
+ 5, 'Two people navigate social expectations, misunderstandings, and romance.', '1813-01-28',
  'https://cdn.shopify.com/s/files/1/0674/5433/7265/files/9788835303824_p0.jpg'),
 
 -- Philosophy (6)

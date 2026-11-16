@@ -1,0 +1,29 @@
+<article class="book-card">
+    <a href="/books/<%= book.book_id %>">
+        <div class="book-card-cover">
+            <% if (book.cover_image) { %>
+                <img src="<%= book.cover_image %>"
+                     alt="Cover of <%= book.title %>"
+                     loading="lazy"
+                     onerror="this.remove();">
+            <% } else { %>
+                <span class="cover-placeholder"><%= book.title.charAt(0) %></span>
+            <% } %>
+        </div>
+
+        <div class="book-card-body">
+            <h3><%= book.title %></h3>
+            <p class="author"><%= book.author %></p>
+
+            <% if (book.genre_name) { %>
+                <span class="badge"><%= book.genre_name %></span>
+            <% } %>
+
+            <% if (Number(book.review_count) > 0) { %>
+                <p class="rating"><%= stars(book.avg_rating) %> <%= book.avg_rating %> (<%= book.review_count %>)</p>
+            <% } else { %>
+                <p class="rating muted-rating">No reviews yet</p>
+            <% } %>
+        </div>
+    </a>
+</article>
