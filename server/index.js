@@ -20,7 +20,7 @@ const db = new Client({
     user: 'postgres',
     host: 'localhost',
     database: 'bookstore',
-    password: '432', // pgAdmin password goes here
+    password: '', // pgAdmin password goes here
     port: 5432,
 });
 
@@ -33,6 +33,7 @@ app.use(expressLayouts);
 app.set('layout', 'layout'); // views/layout.ejs
 
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ---------- Helpers available in every view ----------
@@ -127,16 +128,53 @@ app.get('/books/:id', async (req, res) => {
 });
 
 // ---------- JSON API
-
+// Books api now supports search/sort by title, author, or genre
 app.get('/api/books', async (req, res) => {
     try {
-        const books = await db.query('SELECT * FROM books ORDER BY title ASC');
-        res.json(books.rows);
+        const { search = '', genre = '', sort = 'title' } = req.query;
+
+        let query = `
+            SELECT
+                books.*,
+                genres.genre_name,
+                ROUND(AVG(reviews.rating), 1) AS avg_rating,
+                COUNT(reviews.review_id) AS review_count
+            FROM books
+            LEFT JOIN genres ON books.genre_id = genres.genre_id
+            LEFT JOIN reviews ON reviews.book_id = books.book_id
+            WHERE (
+                books.title ILIKE $1
+                OR books.author ILIKE $1
+                OR genres.genre_name ILIKE $1
+            )
+        `;
+
+        const params = [`%${search}%`];
+
+        if (genre !== '') {
+            params.push(genre);
+            query += ` AND books.genre_id = $${params.length}`;
+        }
+
+        query += ` GROUP BY books.book_id, genres.genre_name`;
+
+        if (sort === 'date') {
+            query += ` ORDER BY books.publication_date DESC NULLS LAST`;
+        } else if (sort === 'rating') {
+            query += ` ORDER BY avg_rating DESC NULLS LAST`;
+        } else {
+            query += ` ORDER BY books.title ASC`;
+        }
+
+        const result = await db.query(query, params);
+        res.json(result.rows);
+
     } catch (error) {
         console.error(error);
-        res.status(500).send('Error occurred while fetching books');
+        res.status(500).json({ error: 'Error fetching books' });
     }
 });
+
 
 app.get('/api/books/:id', async (req, res) => {
     try {
@@ -194,6 +232,131 @@ app.post('/books/:id/reviews', async (req, res) => {
         res.status(500).send('Error submitting review');
     }
 });
+
+// apis to handle user login, logout, and registration
+// Register a new user
+app.post('/api/register', async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        if (!username || !password) {
+            return res.status(400).json({
+                error: 'Username and password are required'
+            });
+        }
+
+        // Check if username already exists
+        const existingUser = await db.query(
+            'SELECT * FROM users WHERE username = $1',
+            [username]
+        );
+
+        if (existingUser.rows.length > 0) {
+            return res.status(409).json({
+                error: 'Username already exists'
+            });
+        }
+
+        // Create user
+        const result = await db.query(`
+            INSERT INTO users (username, password)
+            VALUES ($1, $2)
+            RETURNING user_id, username
+        `, [username, password]);
+
+        res.status(201).json({
+            message: 'User registered successfully',
+            user: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Registration failed' });
+    }
+});
+
+
+// Log in
+app.post('/api/login', async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        if (!username || !password) {
+            return res.status(400).json({
+                error: 'Username and password are required'
+            });
+        }
+
+        const result = await db.query(
+            'SELECT * FROM users WHERE username = $1 AND password = $2',
+            [username, password]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                error: 'Invalid username or password'
+            });
+        }
+
+        req.session.user_id = result.rows[0].user_id;
+
+        res.json({
+            message: 'Login successful',
+            user: {
+                user_id: result.rows[0].user_id,
+                username: result.rows[0].username
+            }
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+
+// Log out
+app.post('/api/logout', (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({
+                error: 'Logout failed'
+            });
+        }
+
+        res.json({ message: 'Logout successful' });
+    });
+});
+
+
+// Check current login status
+app.get('/api/me', async (req, res) => {
+    try {
+        if (!req.session.user_id) {
+            return res.status(401).json({
+                error: 'Not logged in'
+            });
+        }
+
+        const result = await db.query(
+            'SELECT user_id, username FROM users WHERE user_id = $1',
+            [req.session.user_id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                error: 'User not found'
+            });
+        }
+
+        res.json(result.rows[0]);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error checking login status' });
+    }
+});
+
 
 app.listen(port, () => {
     console.log(`Server running at http://localhost:${port}`);
