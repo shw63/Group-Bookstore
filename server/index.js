@@ -20,7 +20,7 @@ const db = new Client({
     user: 'postgres',
     host: 'localhost',
     database: 'bookstore',
-    password: '', // Put your password here when running locally
+    password: 'Applecore1!', // put your password here when running locally
     port: 5432,
 });
 
@@ -37,7 +37,6 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ---------- Global Session Middleware ----------
-// Makes the current user available in every EJS file
 app.use(async (req, res, next) => {
     if (!req.session.user_id) {
         res.locals.user = null;
@@ -90,7 +89,6 @@ app.get('/', async (req, res) => {
     }
 });
 
-// Book listing page with filtering/sorting
 app.get('/books', async (req, res) => {
     try {
         const { search = '', genre = '', sort = 'title' } = req.query;
@@ -168,7 +166,6 @@ app.get('/register', (req, res) => {
 
 // ---------- JSON API & Actions ----------
 
-// Autocomplete Search API
 app.get('/api/suggestions', async (req, res) => {
     try {
         const q = (req.query.q || '').trim();
@@ -190,7 +187,6 @@ app.get('/api/suggestions', async (req, res) => {
 });
 
 app.get('/api/books', async (req, res) => {
-    // (Leave your existing /api/books code here)
     try {
         const { search = '', genre = '', sort = 'title' } = req.query;
         let query = `${BOOKS_QUERY} WHERE (books.title ILIKE $1 OR books.author ILIKE $1 OR genres.genre_name ILIKE $1)`;
@@ -208,25 +204,23 @@ app.get('/api/books', async (req, res) => {
     }
 });
 
-// Submit a Review (Now redirects for HTML forms)
 app.post('/books/:id/reviews', async (req, res) => {
-    const wantsHtml = req.accepts('html') && !req.accepts('json');
+    const isForm = req.is('application/x-www-form-urlencoded');
     try {
         const { rating, review_text } = req.body;
         const user_id = req.session.user_id;
 
         if (!user_id) {
-            if (wantsHtml) return res.redirect('/login');
+            if (isForm) return res.redirect('/login');
             return res.status(401).send('You must be logged in to submit a review');
         }
 
         const numericRating = Number(rating);
         if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
-            if (wantsHtml) return res.status(400).send('Rating must be 1–5');
+            if (isForm) return res.status(400).send('Rating must be 1–5');
             return res.status(400).json({ error: 'Rating must be 1–5' });
         }
 
-        // ON CONFLICT allows users to update their existing review
         const result = await db.query(`
             INSERT INTO reviews (book_id, user_id, rating, review_text)
             VALUES ($1, $2, $3, $4)
@@ -235,21 +229,22 @@ app.post('/books/:id/reviews', async (req, res) => {
             RETURNING *
         `, [req.params.id, user_id, numericRating, review_text || null]);
 
-        if (wantsHtml) return res.redirect(`/books/${req.params.id}`);
+        if (isForm) return res.redirect(`/books/${req.params.id}`);
         res.status(201).json(result.rows[0]);
     } catch (error) {
         console.error(error);
-        if (wantsHtml) return res.status(500).send('Error submitting review');
+        if (isForm) return res.status(500).send('Error submitting review');
         res.status(500).send('Error submitting review');
     }
 });
 
-// Register (Now supports HTML form validation errors)
+// Register
 app.post('/api/register', async (req, res) => {
-    const wantsHtml = req.accepts('html') && !req.accepts('json');
+    const isForm = req.is('application/x-www-form-urlencoded');
     const { username, password } = req.body;
+    
     const fail = (status, message) => {
-        if (wantsHtml) return res.status(status).render('register', { title: 'Register', error: message, username: username || '' });
+        if (isForm) return res.status(status).render('register', { title: 'Register', error: message, username: username || '' });
         res.status(status).json({ error: message });
     };
 
@@ -264,7 +259,7 @@ app.post('/api/register', async (req, res) => {
         const result = await db.query(`INSERT INTO users (username, password) VALUES ($1, $2) RETURNING user_id, username`, [username, password]);
         req.session.user_id = result.rows[0].user_id;
 
-        if (wantsHtml) return res.redirect('/');
+        if (isForm) return res.redirect('/');
         res.status(201).json({ message: 'User registered successfully', user: result.rows[0] });
     } catch (error) {
         console.error(error);
@@ -272,12 +267,12 @@ app.post('/api/register', async (req, res) => {
     }
 });
 
-// Login (Now supports HTML form validation errors)
+// Login
 app.post('/api/login', async (req, res) => {
-    const wantsHtml = req.accepts('html') && !req.accepts('json');
+    const isForm = req.is('application/x-www-form-urlencoded');
     const { username, password } = req.body;
     const fail = (status, message) => {
-        if (wantsHtml) return res.status(status).render('login', { title: 'Log in', error: message, username: username || '' });
+        if (isForm) return res.status(status).render('login', { title: 'Log in', error: message, username: username || '' });
         res.status(status).json({ error: message });
     };
 
@@ -289,7 +284,7 @@ app.post('/api/login', async (req, res) => {
 
         req.session.user_id = result.rows[0].user_id;
 
-        if (wantsHtml) return res.redirect('/');
+        if (isForm) return res.redirect('/');
         res.json({ message: 'Login successful', user: { user_id: result.rows[0].user_id, username: result.rows[0].username } });
     } catch (error) {
         console.error(error);
@@ -297,15 +292,15 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// Logout (Now redirects for HTML forms)
+// Logout
 app.post('/api/logout', (req, res) => {
-    const wantsHtml = req.accepts('html') && !req.accepts('json');
+    const isForm = req.is('application/x-www-form-urlencoded');
     req.session.destroy((error) => {
         if (error) {
-            if (wantsHtml) return res.status(500).send('Logout failed');
+            if (isForm) return res.status(500).send('Logout failed');
             return res.status(500).json({ error: 'Logout failed' });
         }
-        if (wantsHtml) return res.redirect('/');
+        if (isForm) return res.redirect('/');
         res.json({ message: 'Logout successful' });
     });
 });

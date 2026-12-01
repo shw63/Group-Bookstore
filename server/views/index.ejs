@@ -8,7 +8,7 @@
         <div class="col-md-5 position-relative">
             <label class="form-label fw-bold">Search</label>
             <input type="text" name="search" id="search-input" class="form-control" 
-                   placeholder="Title, author, or genre…" value="<%= search || '' %>" autocomplete="off">
+                   placeholder="Title, author, or genre…" value="<%= typeof search !== 'undefined' ? search : '' %>" autocomplete="off">
             <ul class="list-group position-absolute w-100 shadow" id="suggestions" style="z-index: 1000; display: none; max-height: 250px; overflow-y: auto;"></ul>
         </div>
         <div class="col-md-3">
@@ -59,14 +59,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const q = input.value.trim();
         if (q.length < 2) { list.style.display = 'none'; return; }
 
-        // Debounce API calls to avoid hitting the server on every keystroke
         timer = setTimeout(async () => {
             try {
                 const res = await fetch('/api/suggestions?q=' + encodeURIComponent(q));
                 const data = await res.json();
                 if (data.length > 0) {
                     list.innerHTML = data.map(s => {
-                        // Basic XSS protection
                         const safe = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                         return `<li class="list-group-item list-group-item-action" style="cursor:pointer">${safe}</li>`;
                     }).join('');
@@ -80,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     list.addEventListener('click', (e) => {
         if (e.target.tagName === 'LI') {
-            input.value = e.target.textContent.split(' — ')[0]; // Extract just the title
+            input.value = e.target.textContent.split(' — ')[0];
             list.style.display = 'none';
             document.getElementById('filter-form').submit();
         }
