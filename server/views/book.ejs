@@ -1,74 +1,85 @@
-<a class="back-link" href="/books">← Back to all books</a>
+<a class="btn btn-outline-secondary btn-sm mb-3" href="/books">← Back to all books</a>
 
-<article class="book-detail">
-    <div class="book-detail-cover">
-        <% if (book.cover_image) { %>
-            <img src="<%= book.cover_image %>" alt="Cover of <%= book.title %>">
-        <% } %>
-    </div>
-
-    <div class="book-detail-info">
-        <h1><%= book.title %></h1>
-        <p class="author">by <%= book.author %></p>
-
-        <div class="meta">
-            <% if (book.genre_name) { %>
-                <span class="badge"><%= book.genre_name %></span>
-            <% } %>
-            <span>Published: <%= formatDate(book.publication_date) %></span>
-            <% if (Number(book.review_count) > 0) { %>
-                <span class="rating">
-                    <%= stars(book.avg_rating) %> <%= book.avg_rating %> / 5
-                    (<%= book.review_count %> review<%= Number(book.review_count) === 1 ? '' : 's' %>)
-                </span>
+<div class="card mb-4 shadow-sm">
+    <div class="row g-0 p-4">
+        <div class="col-md-3 text-center mb-3 mb-md-0">
+            <% if (book.cover_image) { %>
+                <img src="<%= book.cover_image %>" class="img-fluid rounded shadow" alt="Cover of <%= book.title %>">
+            <% } else { %>
+                <div class="bg-light d-flex align-items-center justify-content-center rounded" style="height: 300px;">
+                    <span class="display-1 text-muted"><%= book.title.charAt(0) %></span>
+                </div>
             <% } %>
         </div>
+        <div class="col-md-9">
+            <h1 class="display-6 fw-bold"><%= book.title %></h1>
+            <p class="fs-5 text-muted">by <%= book.author %></p>
 
-        <% if (book.description) { %>
-            <p class="description"><%= book.description %></p>
-        <% } else { %>
-            <p class="description muted">No description available.</p>
-        <% } %>
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                <% if (book.genre_name) { %>
+                    <span class="badge bg-primary text-uppercase"><%= book.genre_name %></span>
+                <% } %>
+                <span class="text-muted">Published: <%= formatDate(book.publication_date) %></span>
+                <% if (Number(book.review_count) > 0) { %>
+                    <span class="text-warning fw-bold">
+                        <%= stars(book.avg_rating) %> <%= book.avg_rating %> / 5
+                        (<%= book.review_count %> review<%= Number(book.review_count) === 1 ? '' : 's' %>)
+                    </span>
+                <% } %>
+            </div>
+
+            <p class="lead mt-4"><%= book.description || 'No description available.' %></p>
+        </div>
     </div>
-</article>
+</div>
 
-<section class="reviews">
-    <h2>Reviews</h2>
+<section class="reviews mb-5">
+    <h2 class="mb-4">Reviews</h2>
 
     <% if (user) { %>
-        <form class="review-form" method="POST" action="/books/<%= book.book_id %>/reviews">
-            <label>Rating
-                <select name="rating" required>
-                    <% for (let i = 5; i >= 1; i--) { %>
-                        <option value="<%= i %>"><%= i %> star<%= i === 1 ? '' : 's' %></option>
-                    <% } %>
-                </select>
-            </label>
-            <label>Review
-                <textarea name="review_text" rows="3" placeholder="Share your thoughts…"></textarea>
-            </label>
-            <button class="btn" type="submit">Submit review</button>
-        </form>
+        <div class="card mb-4 bg-light shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title fw-bold">Leave a Review</h5>
+                <form method="POST" action="/books/<%= book.book_id %>/reviews">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold d-block">Rating</label>
+                        <div class="star-rating">
+                            <% for (let i = 5; i >= 1; i--) { %>
+                                <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" required>
+                                <label for="star<%= i %>" title="<%= i %> stars">★</label>
+                            <% } %>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Your Review</label>
+                        <textarea name="review_text" class="form-control" rows="3" placeholder="What did you think?"></textarea>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Submit Review</button>
+                </form>
+            </div>
+        </div>
     <% } else { %>
-        <p class="muted">Log in to write a review.</p>
+        <div class="alert alert-secondary">
+            <a href="/login" class="alert-link">Log in</a> to write a review.
+        </div>
     <% } %>
 
     <% if (reviews.length === 0) { %>
-        <p class="muted">No reviews yet. Be the first!</p>
+        <p class="text-muted">No reviews yet. Be the first!</p>
     <% } else { %>
-        <ul class="review-list">
+        <div class="list-group shadow-sm mb-4">
             <% reviews.forEach(review => { %>
-                <li class="review">
-                    <div class="review-header">
-                        <span class="review-author"><%= review.username %></span>
-                        <span class="rating"><%= stars(review.rating) %></span>
-                        <span class="review-date"><%= formatDate(review.created_at) %></span>
+                <div class="list-group-item p-3">
+                    <div class="d-flex w-100 justify-content-between mb-2">
+                        <h6 class="mb-1 fw-bold"><%= review.username %></h6>
+                        <small class="text-muted"><%= formatDate(review.created_at) %></small>
                     </div>
+                    <div class="text-warning mb-2 fs-5"><%= stars(review.rating) %></div>
                     <% if (review.review_text) { %>
-                        <p><%= review.review_text %></p>
+                        <p class="mb-1 text-dark"><%= review.review_text %></p>
                     <% } %>
-                </li>
+                </div>
             <% }) %>
-        </ul>
+        </div>
     <% } %>
 </section>

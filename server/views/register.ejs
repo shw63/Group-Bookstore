@@ -1,0 +1,29 @@
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm mt-5">
+            <div class="card-body p-4">
+                <h2 class="text-center mb-4">Create an Account</h2>
+
+                <% if (error) { %>
+                    <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+
+                <form method="POST" action="/api/register">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Username</label>
+                        <input type="text" name="username" class="form-control" value="<%= username %>" required minlength="3" autofocus>
+                        <div class="form-text">At least 3 characters.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Password</label>
+                        <input type="password" name="password" class="form-control" required minlength="6">
+                        <div class="form-text">At least 6 characters.</div>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Register</button>
+                </form>
+
+                <p class="text-center mt-3 mb-0 text-muted">Already have an account? <a href="/login">Log in</a></p>
+            </div>
+        </div>
+    </div>
+</div>

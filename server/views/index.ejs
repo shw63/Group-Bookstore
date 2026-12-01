@@ -1,14 +1,95 @@
-<div class="section-heading">
+<div class="section-heading d-flex justify-content-between align-items-center mb-4">
     <h1>All Books</h1>
-    <span class="muted"><%= books.length %> books</span>
+    <span class="text-muted"><%= books.length %> books</span>
 </div>
 
+<form class="card card-body bg-light mb-4 shadow-sm" method="GET" action="/books" id="filter-form">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5 position-relative">
+            <label class="form-label fw-bold">Search</label>
+            <input type="text" name="search" id="search-input" class="form-control" 
+                   placeholder="Title, author, or genre…" value="<%= search || '' %>" autocomplete="off">
+            <ul class="list-group position-absolute w-100 shadow" id="suggestions" style="z-index: 1000; display: none; max-height: 250px; overflow-y: auto;"></ul>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold">Genre</label>
+            <select name="genre" class="form-select">
+                <option value="">All genres</option>
+                <% genres.forEach(g => { %>
+                    <option value="<%= g.genre_id %>" <%= String(g.genre_id) === String(genre) ? 'selected' : '' %>>
+                        <%= g.genre_name %>
+                    </option>
+                <% }) %>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-bold">Sort By</label>
+            <select name="sort" class="form-select">
+                <option value="title" <%= sort === 'title' ? 'selected' : '' %>>Title A–Z</option>
+                <option value="date" <%= sort === 'date' ? 'selected' : '' %>>Newest first</option>
+                <option value="rating" <%= sort === 'rating' ? 'selected' : '' %>>Highest rated</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" type="submit">Apply Filters</button>
+        </div>
+    </div>
+</form>
+
 <% if (books.length === 0) { %>
-    <p class="muted">No books in the catalog yet.</p>
+    <div class="alert alert-info">No books match your search.</div>
 <% } else { %>
-    <div class="book-grid">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         <% books.forEach(book => { %>
-            <%- include('partials/book-card', { book }) %>
+            <div class="col">
+                <%- include('partials/book-card', { book }) %>
+            </div>
         <% }) %>
     </div>
 <% } %>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('search-input');
+    const list = document.getElementById('suggestions');
+    let timer;
+
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { list.style.display = 'none'; return; }
+
+        // Debounce API calls to avoid hitting the server on every keystroke
+        timer = setTimeout(async () => {
+            try {
+                const res = await fetch('/api/suggestions?q=' + encodeURIComponent(q));
+                const data = await res.json();
+                if (data.length > 0) {
+                    list.innerHTML = data.map(s => {
+                        // Basic XSS protection
+                        const safe = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        return `<li class="list-group-item list-group-item-action" style="cursor:pointer">${safe}</li>`;
+                    }).join('');
+                    list.style.display = 'block';
+                } else {
+                    list.style.display = 'none';
+                }
+            } catch (e) { console.error(e); }
+        }, 200);
+    });
+
+    list.addEventListener('click', (e) => {
+        if (e.target.tagName === 'LI') {
+            input.value = e.target.textContent.split(' — ')[0]; // Extract just the title
+            list.style.display = 'none';
+            document.getElementById('filter-form').submit();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#search-input') && !e.target.closest('#suggestions')) {
+            list.style.display = 'none';
+        }
+    });
+});
+</script>
